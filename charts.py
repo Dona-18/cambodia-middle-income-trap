@@ -1,10 +1,10 @@
 """Step 2: Comparison charts for Cambodia, Vietnam, and Thailand (1995-2025).
 
-Provides reusable Plotly figure builders for:
-1. Income (GNI per capita, Atlas US$, with World Bank FY2027 thresholds)
-2. Annual GDP growth (%)
-3. Manufacturing (% of GDP)
-4. Agriculture (% of GDP)
+Builds 4 interactive Plotly charts with plain, easy-to-read labels:
+1. Average income per person (GNI, US$, with World Bank 2025 income levels)
+2. Yearly economic growth (% GDP growth)
+3. Factories & manufacturing (% of GDP)
+4. Farming & agriculture (% of GDP)
 
 Run directly (`python3 charts.py`) to export standalone HTML charts to charts/.
 """
@@ -23,7 +23,7 @@ COUNTRY_COLORS = {
     "Thailand": "#d62728",
 }
 
-# World Bank FY2027 GNI per capita cut-offs (apply to 2025 income, not earlier years)
+# World Bank FY2027 income levels (apply to 2025 income, not earlier years)
 WB_THRESHOLDS = [
     (1176, "Lower-middle ($1,176)"),
     (4636, "Upper-middle ($4,636)"),
@@ -66,8 +66,8 @@ def make_income_chart(df: pd.DataFrame) -> go.Figure:
                 )
     return _style_fig(
         fig,
-        "GNI per Capita (Atlas US$, FY2027 cut-offs shown for 2025 reference)",
-        "GNI per capita (current US$)",
+        "Average Income per Person (US$, dotted lines = 2025 World Bank levels)",
+        "Income per person (US$)",
     )
 
 
@@ -81,7 +81,6 @@ def make_growth_chart(df: pd.DataFrame) -> go.Figure:
         markers=True,
     )
     fig.add_hline(y=0, line_dash="dash", line_color="#888888")
-    # Highlight COVID shock window if within filtered years
     if not df.empty and df["year"].min() <= 2021 and df["year"].max() >= 2020:
         fig.add_vrect(
             x0=2019.5,
@@ -91,7 +90,7 @@ def make_growth_chart(df: pd.DataFrame) -> go.Figure:
             annotation_text="COVID-19",
             annotation_position="top left",
         )
-    return _style_fig(fig, "Annual GDP Growth (%)", "GDP growth (% per year)")
+    return _style_fig(fig, "Yearly Economic Growth (%)", "GDP growth (% per year)")
 
 
 def make_manufacturing_chart(df: pd.DataFrame) -> go.Figure:
@@ -106,7 +105,7 @@ def make_manufacturing_chart(df: pd.DataFrame) -> go.Figure:
     fig.update_traces(connectgaps=False)
     return _style_fig(
         fig,
-        "Manufacturing Value Added (% of GDP) — Vietnam starts in 2005 (1995–2004 missing)",
+        "Factories & Manufacturing (% of GDP) — Vietnam data starts in 2005",
         "Manufacturing (% of GDP)",
     )
 
@@ -122,7 +121,7 @@ def make_agriculture_chart(df: pd.DataFrame) -> go.Figure:
     )
     return _style_fig(
         fig,
-        "Agriculture, Forestry & Fishing Value Added (% of GDP)",
+        "Farming & Agriculture (% of GDP)",
         "Agriculture (% of GDP)",
     )
 

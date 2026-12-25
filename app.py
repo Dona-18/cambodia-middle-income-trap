@@ -7,7 +7,6 @@ import plotly.express as px
 import streamlit as st
 
 from charts import (
-    COUNTRY_COLORS,
     make_agriculture_chart,
     make_growth_chart,
     make_income_chart,
@@ -18,6 +17,36 @@ st.set_page_config(
     page_title="The Middle Income Trap in Cambodia",
     layout="wide",
 )
+
+FRIENDLY_FEATURES = {
+    "gdp_growth_pct": "GDP growth",
+    "manufacturing_pct_gdp": "Manufacturing",
+    "agriculture_pct_gdp": "Farming",
+    "investment_pct_gdp": "Investment",
+    "fdi_pct_gdp": "Foreign investment (FDI)",
+}
+
+
+def pretty_features(text: str) -> str:
+    if not isinstance(text, str):
+        return ""
+    if text.startswith("constant"):
+        return "Past average (5.83%)"
+    parts = [p.strip() for p in text.split(",")]
+    return ", ".join(FRIENDLY_FEATURES.get(p, p) for p in parts)
+
+
+def pretty_model_name(name: str) -> str:
+    mapping = {
+        "Baseline (Train Mean)": "Simple Average Guess (5.83%)",
+        "Ridge (All 5)": "Ridge Model (All 5 indicators)",
+        "DecisionTree (All 5)": "Decision Tree (All 5 indicators)",
+        "Ridge (BFS Best)": "Ridge Model (Best 2 via BFS)",
+        "DecisionTree (BFS Best)": "Decision Tree (Best 2 via BFS)",
+        "Ridge (StandardScaler)": "Ridge Model",
+        "DecisionTree (max_depth=2)": "Decision Tree",
+    }
+    return mapping.get(name, name)
 
 
 @st.cache_data
@@ -33,20 +62,24 @@ def load_data():
 clean_df, bfs_df, summary_df, test_df, stats = load_data()
 
 st.title("The Middle Income Trap in Cambodia")
-st.caption("Is Cambodia following Vietnam's catch-up path or Thailand's slowdown? (World Bank WDI, 1995–2025)")
+st.caption(
+    "Does Cambodia look more like fast-growing Vietnam or slow-growing Thailand? "
+    "(World Bank data, 1995–2025)"
+)
 
 # Sidebar filters
+st.sidebar.header("Filter the Charts")
 all_countries = ["Cambodia", "Vietnam", "Thailand"]
 selected_countries = st.sidebar.multiselect(
-    "Countries",
+    "Choose countries",
     options=all_countries,
     default=all_countries,
 )
 min_year, max_year = int(clean_df["year"].min()), int(clean_df["year"].max())
-year_range = st.sidebar.slider("Years", min_year, max_year, (min_year, max_year))
+year_range = st.sidebar.slider("Choose years", min_year, max_year, (min_year, max_year))
 
 if not selected_countries:
-    st.warning("Select at least one country in the sidebar to view charts.")
+    st.warning("Pick at least one country on the left to view the charts.")
     st.stop()
 
 filtered = clean_df[
@@ -55,14 +88,18 @@ filtered = clean_df[
 ].copy()
 
 tab_compare, tab_models, tab_test, tab_notes = st.tabs([
-    "1. Country Comparison",
-    "2. Models & BFS Search",
-    "3. Final Test & COVID Errors",
-    "4. Cleaning & Conclusions",
+    "1. Compare Countries",
+    "2. Models & Search (BFS)",
+    "3. Final Test & COVID",
+    "4. Data Cleaning & Takeaway",
 ])
 
 with tab_compare:
-    # KPI snapshot at the end of the selected year range
+    st.info(
+        "**Middle-income trap:** when a country grows fast at first, then slows down "
+        "before becoming a high-income country."
+    )
+
     latest_year = int(filtered["year"].max())
     latest = filtered[filtered["year"] == latest_year].set_index("country")
     cols = st.columns(len(selected_countries))
@@ -70,73 +107,93 @@ with tab_compare:
         if country in latest.index:
             row = latest.loc[country]
             mfg_val = row["manufacturing_pct_gdp"]
-            mfg_txt = f"{mfg_val:.1f}%" if pd.notna(mfg_val) else "N/A"
+            mfg_txt = f"{mfg_val:.1f}%" if pd.notna(mfg_val) else "No data"
             col.metric(
-                f"{country} ({latest_year} GNI / cap)",
+                f"{country} ({latest_year} Income / person)",
                 f"${row['gni_per_capita_usd']:,.0f}",
-                f"Growth: {row['gdp_growth_pct']:.2f}% | Mfg: {mfg_txt}",
+                f"Growth: {row['gdp_growth_pct']:.1f}% | Factories: {mfg_txt}",
             )
 
-    st.subheader("Income Trajectory")
+    st.subheader("Average Income per Person")
     st.markdown(
-        "**Finding:** Cambodia and Vietnam both started at $260 GNI per capita in 1995; by 2025 "
-        "Vietnam reached $4,970 (upper-middle threshold), while Cambodia reached $2,750 "
-        "(matching Thailand's 1995 level) and Thailand stood at $7,690."
+        "**What it shows:** Cambodia and Vietnam both started at **$260** in 1995. "
+        "By 2025, Vietnam reached **$4,970** (upper-middle income), Cambodia reached **$2,750** "
+        "(where Thailand was in 1995), and Thailand stood at **$7,690**."
     )
     st.plotly_chart(make_income_chart(filtered), width="stretch")
 
-    st.subheader("Annual GDP Growth")
+    st.subheader("Yearly Economic Growth")
     st.markdown(
-        "**Finding:** Cambodia's average growth slowed from 7.97% (2013–2018) to 5.89% in non-COVID "
-        "2019–2025 years—slower than Vietnam (7.19%) but well above Thailand (2.48%)."
+        "**What it shows:** Outside the 2020–2021 COVID years, Cambodia grew **5.89%** a year "
+        "in 2019–2025 — slower than Vietnam (**7.19%**), but much faster than Thailand (**2.48%**)."
     )
     st.plotly_chart(make_growth_chart(filtered), width="stretch")
 
     c1, c2 = st.columns(2)
     with c1:
-        st.subheader("Manufacturing Share of GDP")
+        st.subheader("Factories & Manufacturing")
         st.markdown(
-            "**Finding:** Cambodia's manufacturing rose from 9.1% (1995) to 29.0% (2025), matching "
-            "Vietnam's upward industrialization trend (18.8% in 2005 to 24.5% in 2025), while "
-            "Thailand edged down from 26.2% to 23.7%."
+            "**What it shows:** Cambodia's factory share jumped from **9.1%** (1995) to **29.0%** (2025), "
+            "similar to Vietnam's rise (**18.8%** in 2005 to **24.5%**), while Thailand slipped from "
+            "**26.2%** to **23.7%**."
         )
         st.plotly_chart(make_manufacturing_chart(filtered), width="stretch")
 
     with c2:
-        st.subheader("Agriculture Share of GDP")
+        st.subheader("Farming & Agriculture")
         st.markdown(
-            "**Finding:** Cambodia shifted sharply away from agriculture (47.7% to 16.1%), echoing "
-            "Vietnam's transition (27.2% to 11.6%), while Thailand stayed near 9% throughout."
+            "**What it shows:** Cambodia moved away from farming quickly (**47.7%** down to **16.1%**), "
+            "just like Vietnam (**27.2%** down to **11.6%**). Thailand stayed near **9%** the whole time."
         )
         st.plotly_chart(make_agriculture_chart(filtered), width="stretch")
 
 with tab_models:
-    st.subheader("Step 3 & 4: Baseline vs All-5 Models vs BFS Best (Validation: 2013–2018)")
+    st.subheader("Predicting Next Year's Growth (Lower Error = Better)")
     st.markdown(
-        f"- **Target:** next year's GDP growth in the same country (`target_year = year + 1`).\n"
-        f"- **Splits:** Train `<= 2012` ({stats['split_counts']['train_rows']} rows), "
-        f"Validation `2013–2018` ({stats['split_counts']['val_rows']} rows), "
-        f"Test `2019–2025` ({stats['split_counts']['test_rows']} rows, used once).\n"
-        f"- **Baseline:** constant training-set mean growth = **{stats['baseline_train_mean']:.2f}%**."
+        f"- **Goal:** Use this year's numbers to predict **next year's GDP growth** in the same country.\n"
+        f"- **Time split (no peeking ahead):** Learn on **1996–2012** ({stats['split_counts']['train_rows']} rows), "
+        f"pick best indicators on **2013–2018** ({stats['split_counts']['val_rows']} rows), "
+        f"and run one final test on **2019–2025** ({stats['split_counts']['test_rows']} rows).\n"
+        f"- **Simple guess to beat:** Always predict the past average (**{stats['baseline_train_mean']:.2f}%**).\n"
+        f"- **Error score (MAE):** Average miss in percentage points. Smaller is better."
     )
 
     disp_summary = summary_df[["model", "features", "train_mae", "val_mae"]].copy()
-    disp_summary["train_mae"] = disp_summary["train_mae"].round(3)
-    disp_summary["val_mae"] = disp_summary["val_mae"].round(3)
+    disp_summary["model"] = disp_summary["model"].map(pretty_model_name)
+    disp_summary["features"] = disp_summary["features"].map(pretty_features)
+    disp_summary["train_mae"] = disp_summary["train_mae"].round(2)
+    disp_summary["val_mae"] = disp_summary["val_mae"].round(2)
+    disp_summary.columns = [
+        "Model",
+        "Indicators Used",
+        "Learning Error (<=2012)",
+        "Practice Error (2013–2018)",
+    ]
     st.dataframe(disp_summary, width="stretch", hide_index=True)
 
-    st.subheader("Breadth-First Search Across All 31 Indicator Subsets (Once per Model)")
+    st.subheader("Breadth-First Search (BFS): All 31 Indicator Combinations Tested")
+    st.markdown(
+        "BFS tests every possible combination of the 5 indicators in order: "
+        "first 1 indicator at a time, then pairs, up to all 5 (31 sets per model). "
+        "**Simpler 2-indicator models beat using all 5 indicators.**"
+    )
+
+    bfs_plot = bfs_df.copy()
+    bfs_plot["Model"] = bfs_plot["model"].map(pretty_model_name)
+    bfs_plot["Indicators"] = bfs_plot["indicators"].map(pretty_features)
+    bfs_plot["Number of Indicators"] = bfs_plot["subset_size"]
+    bfs_plot["Practice Error (MAE)"] = bfs_plot["val_mae"].round(3)
+
     fig_bfs = px.scatter(
-        bfs_df,
+        bfs_plot,
         x="bfs_order",
         y="val_mae",
-        color="model",
-        symbol="subset_size",
-        hover_data=["subset_size", "indicators", "train_mae", "val_mae"],
+        color="Model",
+        symbol="Number of Indicators",
+        hover_data=["Indicators", "Practice Error (MAE)"],
         labels={
-            "bfs_order": "BFS Visit Order (1–5: size 1, 6–15: size 2, ..., 31: all 5)",
-            "val_mae": "Validation MAE (2013–2018, percentage points)",
-            "model": "Model",
+            "bfs_order": "Search Step (1–5: 1 indicator, 6–15: 2 indicators, ..., 31: all 5)",
+            "val_mae": "Practice Error (2013–2018, lower is better)",
         },
         template="plotly_white",
     )
@@ -144,41 +201,52 @@ with tab_models:
         y=float(summary_df.loc[summary_df["model"] == "Baseline (Train Mean)", "val_mae"].iloc[0]),
         line_dash="dot",
         line_color="#555555",
-        annotation_text="Baseline Val MAE (1.934)",
+        annotation_text="Simple Guess Error (1.93)",
     )
     st.plotly_chart(fig_bfs, width="stretch")
 
     col_r, col_t = st.columns(2)
     with col_r:
-        st.markdown("**Top 5 Ridge (StandardScaler) Subsets**")
+        st.markdown("**Best 5 Indicator Sets — Ridge Model**")
         top_r = (
-            bfs_df[bfs_df["model"] == "Ridge (StandardScaler)"]
+            bfs_plot[bfs_plot["model"] == "Ridge (StandardScaler)"]
             .sort_values(["val_mae", "subset_size"])
-            .head(5)[["bfs_order", "subset_size", "indicators", "val_mae"]]
+            .head(5)[["Number of Indicators", "Indicators", "Practice Error (MAE)"]]
         )
-        st.dataframe(top_r.round(3), width="stretch", hide_index=True)
+        st.dataframe(top_r, width="stretch", hide_index=True)
     with col_t:
-        st.markdown("**Top 5 DecisionTree (max_depth=2) Subsets**")
+        st.markdown("**Best 5 Indicator Sets — Decision Tree**")
         top_t = (
-            bfs_df[bfs_df["model"] == "DecisionTree (max_depth=2)"]
+            bfs_plot[bfs_plot["model"] == "DecisionTree (max_depth=2)"]
             .sort_values(["val_mae", "subset_size"])
-            .head(5)[["bfs_order", "subset_size", "indicators", "val_mae"]]
+            .head(5)[["Number of Indicators", "Indicators", "Practice Error (MAE)"]]
         )
-        st.dataframe(top_t.round(3), width="stretch", hide_index=True)
+        st.dataframe(top_t, width="stretch", hide_index=True)
 
 with tab_test:
-    st.subheader("Step 5: Final Hold-Out Test (2019–2025, Evaluated Once)")
+    st.subheader("Final Test Results (2019–2025, Tested Once)")
     test_summary = summary_df[summary_df["test_mae_all"].notna()][
         ["model", "features", "val_mae", "test_mae_all", "test_mae_covid_2020_2021", "test_mae_non_covid"]
     ].copy()
+    test_summary["model"] = test_summary["model"].map(pretty_model_name)
+    test_summary["features"] = test_summary["features"].map(pretty_features)
     for col in ["val_mae", "test_mae_all", "test_mae_covid_2020_2021", "test_mae_non_covid"]:
-        test_summary[col] = test_summary[col].round(3)
+        test_summary[col] = test_summary[col].round(2)
+    test_summary.columns = [
+        "Model",
+        "Indicators Used",
+        "Practice Error (2013–18)",
+        "Final Test Error (All 2019–25)",
+        "COVID Years Error (2020–21)",
+        "Normal Years Error",
+    ]
     st.dataframe(test_summary, width="stretch", hide_index=True)
 
     st.markdown(
-        "**Key error insight:** Overall Test MAE is dominated by the 2020 COVID shock "
-        "(Cambodia actual `-3.56%` vs Ridge `+7.21%`; Thailand actual `-6.09%` vs Ridge `+3.73%`). "
-        "Excluding 2020–2021, both BFS models beat the baseline (`1.43` and `1.47` vs `1.97` pp)."
+        "**Why errors jumped in 2020:** Both models beat the simple guess in normal years "
+        "(**1.43** and **1.47** vs **1.97**), and **Ridge** won overall (**2.41** vs **3.05**). "
+        "The biggest misses were in **2020** (Cambodia actually fell **-3.56%** vs Ridge's **+7.21%**; "
+        "Thailand fell **-6.09%** vs **+3.73%**) because past economic numbers cannot predict a sudden pandemic."
     )
 
     test_filtered = test_df[
@@ -194,10 +262,10 @@ with tab_test:
             value_name="growth_pct",
         )
         label_map = {
-            "next_gdp_growth_pct": "Actual GDP Growth",
-            "baseline_pred": "Baseline (5.83%)",
-            "ridge_pred": "Ridge (BFS Best)",
-            "tree_pred": "DecisionTree (BFS Best)",
+            "next_gdp_growth_pct": "Actual Growth",
+            "baseline_pred": "Simple Guess (5.83%)",
+            "ridge_pred": "Ridge Prediction",
+            "tree_pred": "Decision Tree Prediction",
         }
         melted["series"] = melted["series"].map(label_map)
         fig_test = px.line(
@@ -208,12 +276,12 @@ with tab_test:
             facet_col="country",
             markers=True,
             template="plotly_white",
-            labels={"target_year": "Target Year", "growth_pct": "GDP Growth (%)", "series": "Series"},
+            labels={"target_year": "Year", "growth_pct": "GDP Growth (%)", "series": "Line"},
         )
         st.plotly_chart(fig_test, width="stretch")
 
-        st.subheader("Test Predictions & Absolute Errors (Filtered)")
-        show_cols = [
+        st.subheader("Year-by-Year Final Test Numbers")
+        show_df = test_filtered[[
             "country",
             "target_year",
             "next_gdp_growth_pct",
@@ -223,31 +291,51 @@ with tab_test:
             "ridge_abs_err",
             "tree_abs_err",
             "is_covid",
+        ]].copy()
+        for col in [
+            "next_gdp_growth_pct",
+            "baseline_pred",
+            "ridge_pred",
+            "tree_pred",
+            "ridge_abs_err",
+            "tree_abs_err",
+        ]:
+            show_df[col] = show_df[col].round(2)
+        show_df["is_covid"] = show_df["is_covid"].map({True: "Yes", False: "No"})
+        show_df.columns = [
+            "Country",
+            "Year",
+            "Actual Growth (%)",
+            "Simple Guess (%)",
+            "Ridge Guess (%)",
+            "Tree Guess (%)",
+            "Ridge Error",
+            "Tree Error",
+            "COVID Year?",
         ]
-        st.dataframe(test_filtered[show_cols].round(2), width="stretch", hide_index=True)
+        st.dataframe(show_df, width="stretch", hide_index=True)
     else:
-        st.info("Adjust the year slider to include 2019–2025 to view test-set predictions.")
+        st.info("Move the year slider on the left to include 2019–2025 to see final test results.")
 
 with tab_notes:
-    st.subheader("Data Cleaning & Gap Handling")
+    st.subheader("How We Cleaned the Data")
     st.markdown(
-        "- **Raw data:** `data/wdi_raw.csv` (4,835 rows, 10 countries, 11 indicators, long format).\n"
-        "- **Cleaned data:** `data/wdi_clean.csv` (93 rows: Cambodia, Vietnam, Thailand, 1995–2025, 0 duplicates).\n"
-        "- **Only gap found:** Vietnam's `manufacturing_pct_gdp` is missing for 1995–2004 (10 leading years).\n"
-        "- **Handling decision:** Left as `NaN` in charts (no backfilling/interpolation of 10 leading years) and "
-        "dropped incomplete rows (plus 2025 rows without a 2026 target) for modeling, leaving 80 complete-case rows "
-        "so all 31 BFS subsets train and validate on the exact same observations."
+        "- **Started with:** World Bank raw file (4,835 rows across 10 countries).\n"
+        "- **Cleaned table:** 93 rows for Cambodia, Vietnam, and Thailand from 1995 to 2025 (0 duplicates).\n"
+        "- **Only missing data:** Vietnam's manufacturing share is missing for **1995–2004** (10 years).\n"
+        "- **How we handled it:** We did **not** guess those 10 missing years. Charts leave that gap blank, "
+        "and models use the **80 complete rows** so all 31 indicator sets are tested fairly on the exact same data."
     )
 
-    st.subheader("Evidence-Based Conclusion")
+    st.subheader("Main Answer: Vietnam's Path or Thailand's?")
     st.markdown(
-        "- **Where Cambodia resembles Vietnam:** Rapidly rising manufacturing share (9.1% to 29.0%), falling "
-        "agriculture share (47.7% to 16.1%), high investment (31.5% of GDP) and FDI (9.7% of GDP), and solid "
-        "non-COVID growth (5.89% in 2019–2025 vs Thailand's 2.48%).\n"
-        "- **Important limits of the evidence:** Cambodia's 2025 GNI ($2,750) is still far below Vietnam ($4,970), "
-        "post-COVID growth cooled from its 2013–2018 pace (7.97%), and these 5 macro indicators do not measure "
-        "export complexity, R&D, or workforce skills. The data points closer to Vietnam's early catch-up path, "
-        "but cannot prove Cambodia will avoid a middle-income slowdown later."
+        "- **Closer to Vietnam right now:** Cambodia's factories grew fast (**9.1%** to **29.0%**), "
+        "farming shrank (**47.7%** to **16.1%**), investment (**31.5%**) and foreign investment (**9.7%**) "
+        "are high, and growth outside COVID averaged **5.89%** (vs Thailand's **2.48%**).\n"
+        "- **Stay careful (what this data cannot prove):** Cambodia's 2025 income (**$2,750**) is still "
+        "much lower than Vietnam's (**$4,970**), growth cooled after 2018 (down from **7.97%**), and these "
+        "5 indicators do not measure education, research, or high-tech exports — so we cannot prove Cambodia "
+        "will avoid slowing down later."
     )
 
 st.caption("Source: World Bank World Development Indicators (CC BY 4.0) via Gapminder's GitHub mirror.")
