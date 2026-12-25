@@ -10,19 +10,13 @@ Historical comparison charts (Cambodia, with Vietnam and Thailand as comparison 
 
 Scenario chart:
 7. Cambodia income scenario vs moving upper-middle threshold
-
-Run directly (`python3 charts.py`) to export standalone HTML charts to charts/.
 """
 
-from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
 from projection import TARGET_INCOME_USD
-
-CLEAN_PATH = "data/clean.csv"
-CHARTS_DIR = Path("charts")
 
 COUNTRY_COLORS = {
     "Cambodia": "#1f77b4",
@@ -216,25 +210,3 @@ def make_fdi_chart(df: pd.DataFrame) -> go.Figure:
         "Foreign Direct Investment — FDI (% of GDP)",
         "FDI (% of GDP)",
     )
-
-
-def export_all_charts() -> None:
-    df = pd.read_csv(CLEAN_PATH)
-    CHARTS_DIR.mkdir(exist_ok=True)
-
-    outputs = {
-        "income.html": make_income_chart(df),
-        "growth.html": make_growth_chart(df),
-        "manufacturing.html": make_manufacturing_chart(df),
-        "agriculture.html": make_agriculture_chart(df),
-        "investment.html": make_investment_chart(df),
-        "fdi.html": make_fdi_chart(df),
-    }
-    for filename, fig in outputs.items():
-        path = CHARTS_DIR / filename
-        fig.write_html(path)
-        print(f"Saved {path}")
-
-
-if __name__ == "__main__":
-    export_all_charts()
