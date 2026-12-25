@@ -1,10 +1,15 @@
-"""Step 2: Comparison charts for Cambodia, Vietnam, and Thailand (1995-2025).
+"""Plotly chart builders for The Middle Income Trap in Cambodia.
 
-Builds 4 interactive Plotly charts with plain, easy-to-read labels:
-1. Average income per person (GNI, US$, with World Bank 2025 income levels)
-2. Yearly economic growth (% GDP growth)
-3. Factories & manufacturing (% of GDP)
-4. Farming & agriculture (% of GDP)
+Historical comparison charts (Cambodia, with Vietnam and Thailand as comparison lines):
+1. Income per person (GNI, current US$, with $4,636 labelled "2025 threshold")
+2. Yearly GDP growth (%)
+3. Manufacturing (% of GDP)
+4. Agriculture (% of GDP)
+5. Investment (% of GDP)
+6. Foreign direct investment / FDI (% of GDP)
+
+Scenario chart:
+7. Cambodia income scenario vs moving upper-middle threshold
 
 Run directly (`python3 charts.py`) to export standalone HTML charts to charts/.
 """
@@ -14,7 +19,9 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-CLEAN_PATH = "data/wdi_clean.csv"
+from projection import TARGET_INCOME_USD
+
+CLEAN_PATH = "data/clean.csv"
 CHARTS_DIR = Path("charts")
 
 COUNTRY_COLORS = {
@@ -22,13 +29,6 @@ COUNTRY_COLORS = {
     "Vietnam": "#2ca02c",
     "Thailand": "#d62728",
 }
-
-# World Bank FY2027 income levels (apply to 2025 income, not earlier years)
-WB_THRESHOLDS = [
-    (1176, "Lower-middle ($1,176)"),
-    (4636, "Upper-middle ($4,636)"),
-    (14376, "High income ($14,376)"),
-]
 
 
 def _style_fig(fig: go.Figure, title: str, y_title: str) -> go.Figure:
@@ -53,22 +53,81 @@ def make_income_chart(df: pd.DataFrame) -> go.Figure:
         color_discrete_map=COUNTRY_COLORS,
         markers=True,
     )
-    if not df.empty:
-        ymax = df["gni_per_capita_usd"].max()
-        for threshold, label in WB_THRESHOLDS:
-            if pd.notna(ymax) and threshold <= ymax * 1.35:
-                fig.add_hline(
-                    y=threshold,
-                    line_dash="dot",
-                    line_color="#666666",
-                    annotation_text=label,
-                    annotation_position="top left",
-                )
+    fig.add_hline(
+        y=TARGET_INCOME_USD,
+        line_dash="dot",
+        line_color="#555555",
+        annotation_text="2025 threshold ($4,636)",
+        annotation_position="top left",
+    )
     return _style_fig(
         fig,
-        "Average Income per Person (US$, dotted lines = 2025 World Bank levels)",
-        "Income per person (US$)",
+        "Income per Person (Current US$) — Vietnam & Thailand Shown for Comparison",
+        "GNI per capita (current US$)",
     )
+
+
+def make_projection_chart(
+    proj_df: pd.DataFrame,
+    years_needed: float | None,
+    start_year: int = 2025,
+) -> go.Figure:
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=proj_df["year"],
+            y=proj_df["cambodia_income_usd"],
+            mode="lines+markers",
+            name="Cambodia income scenario",
+            line=dict(color=COUNTRY_COLORS["Cambodia"], width=3),
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=proj_df["year"],
+            y=proj_df["target_threshold_usd"],
+            mode="lines",
+            name="Upper-middle threshold",
+            line=dict(color="#d62728", width=2, dash="dot"),
+        )
+    )
+
+    if years_needed is not None:
+        cross_year = start_year + years_needed
+        cross_val = float(proj_df["cambodia_income_usd"].iloc[0]) * (
+            (proj_df["cambodia_income_usd"].iloc[1] / proj_df["cambodia_income_usd"].iloc[0])
+            ** years_needed
+        )
+        fig.add_vline(
+            x=cross_year,
+            line_dash="dash",
+            line_color="#2ca02c",
+            annotation_text=f"Reaches threshold (~{cross_year:.1f})",
+            annotation_position="top right",
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=[cross_year],
+                y=[cross_val],
+                mode="markers",
+                name="Crossing point",
+                marker=dict(color="#2ca02c", size=11, symbol="diamond"),
+            )
+        )
+        title = f"Income Scenario: Reaches Upper-Middle Threshold in {years_needed:.1f} Years"
+    else:
+        title = "Income Scenario: Never Catches Up (Income Growth <= Target Growth)"
+
+    fig.update_layout(
+        title=title,
+        xaxis_title="Year",
+        yaxis_title="Current US$ per person",
+        legend_title_text="Line",
+        hovermode="x unified",
+        template="plotly_white",
+        margin=dict(l=40, r=20, t=55, b=40),
+    )
+    return fig
 
 
 def make_growth_chart(df: pd.DataFrame) -> go.Figure:
@@ -90,7 +149,7 @@ def make_growth_chart(df: pd.DataFrame) -> go.Figure:
             annotation_text="COVID-19",
             annotation_position="top left",
         )
-    return _style_fig(fig, "Yearly Economic Growth (%)", "GDP growth (% per year)")
+    return _style_fig(fig, "Yearly GDP Growth (% after inflation)", "GDP growth (% per year)")
 
 
 def make_manufacturing_chart(df: pd.DataFrame) -> go.Figure:
@@ -105,7 +164,7 @@ def make_manufacturing_chart(df: pd.DataFrame) -> go.Figure:
     fig.update_traces(connectgaps=False)
     return _style_fig(
         fig,
-        "Factories & Manufacturing (% of GDP) — Vietnam data starts in 2005",
+        "Factories & Manufacturing (% of GDP) — Vietnam starts in 2005",
         "Manufacturing (% of GDP)",
     )
 
@@ -126,6 +185,39 @@ def make_agriculture_chart(df: pd.DataFrame) -> go.Figure:
     )
 
 
+def make_investment_chart(df: pd.DataFrame) -> go.Figure:
+    fig = px.line(
+        df,
+        x="year",
+        y="investment_pct_gdp",
+        color="country",
+        color_discrete_map=COUNTRY_COLORS,
+        markers=True,
+    )
+    return _style_fig(
+        fig,
+        "Investment (% of GDP)",
+        "Investment (% of GDP)",
+    )
+
+
+def make_fdi_chart(df: pd.DataFrame) -> go.Figure:
+    fig = px.line(
+        df,
+        x="year",
+        y="fdi_pct_gdp",
+        color="country",
+        color_discrete_map=COUNTRY_COLORS,
+        markers=True,
+    )
+    fig.add_hline(y=0, line_dash="dash", line_color="#888888")
+    return _style_fig(
+        fig,
+        "Foreign Direct Investment — FDI (% of GDP)",
+        "FDI (% of GDP)",
+    )
+
+
 def export_all_charts() -> None:
     df = pd.read_csv(CLEAN_PATH)
     CHARTS_DIR.mkdir(exist_ok=True)
@@ -135,6 +227,8 @@ def export_all_charts() -> None:
         "growth.html": make_growth_chart(df),
         "manufacturing.html": make_manufacturing_chart(df),
         "agriculture.html": make_agriculture_chart(df),
+        "investment.html": make_investment_chart(df),
+        "fdi.html": make_fdi_chart(df),
     }
     for filename, fig in outputs.items():
         path = CHARTS_DIR / filename

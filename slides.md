@@ -1,98 +1,98 @@
-# Slide Deck: The Middle Income Trap in Cambodia
+# 8-Slide Outline: The Middle Income Trap in Cambodia
 
 ---
 
-## Slide 1: Title & Introduction
+## Slide 1: Introduction
 **The Middle Income Trap in Cambodia**
-*Is Cambodia Following Vietnam's Path or Thailand's?*
+*How long could Cambodia take to reach upper-middle income, and what could slow it down?*
 
-- **Countries studied:** Cambodia, Vietnam, and Thailand (1995–2025)
-- **What is the middle-income trap?** When a fast-growing economy reaches middle income and then slows down instead of climbing to high income.
-- **Why this comparison matters:** In 1995, Cambodia and Vietnam both had a GNI per capita of **$260**, while Thailand stood at **$2,750** — the exact income level Cambodia reached in 2025.
+- **What is the middle-income trap?** When a fast-growing country slows down after reaching middle income instead of climbing further.
+- **Where Cambodia stands (2025):** Income per person is **$2,750** (current US$).
+- **Upper-middle target (2025 threshold):** **$4,636** (World Bank FY2027 line) — a gap of **$1,886**.
+- **Scope:** Cambodia (1995–2025), with Vietnam and Thailand as comparison lines and extra model data.
 
 ---
 
 ## Slide 2: Problem & Objectives
-**Research Question:** Does Cambodia's growth and economic structure look more like Vietnam's rapid catch-up or Thailand's slowdown?
-
-**Objectives:**
-1. Clean and audit World Bank data (1995–2025) for Cambodia, Vietnam, and Thailand.
-2. Compare income, GDP growth, manufacturing, and agriculture trajectories.
-3. Predict next-year GDP growth using **Ridge (StandardScaler)** and **DecisionTree (max_depth=2)** against a simple training-mean baseline.
-4. Use **Breadth-First Search (BFS)** over all 31 non-empty subsets of 5 indicators to select the best feature set per model.
-5. Evaluate once on 2019–2025 (including COVID years) and publish an interactive Streamlit dashboard.
-
----
-
-## Slide 3: Dataset & Sources
-- **Source:** World Bank World Development Indicators (CC BY 4.0), accessed via Gapminder's GitHub mirror (`data/wdi_raw.csv`).
-- **Scope:** 3 countries (Cambodia, Vietnam, Thailand), 1995–2025 (**93 country-year rows**).
-- **Target variable:** Next year's GDP growth (`next_gdp_growth_pct`) within the same country.
-- **5 Modeling Indicators:** `gdp_growth_pct`, `manufacturing_pct_gdp`, `agriculture_pct_gdp`, `investment_pct_gdp`, `fdi_pct_gdp`.
-- **Income Reference:** `gni_per_capita_usd` (Atlas method, compared against FY2027 World Bank thresholds: $1,176 lower-middle, $4,636 upper-middle, $14,376 high income).
+- **Problem:** Cambodia's income has grown rapidly, yet the target line also rises over time with inflation — and slower growth or external shocks can add decades to the wait.
+- **Objectives:**
+  1. Clean World Bank data (1995–2025) for Cambodia, Vietnam, and Thailand (`clean.py` -> `data/clean.csv`).
+  2. Build interactive catch-up **scenarios** (not forecasts) using Cambodia's current-USD income growth (`projection.py`).
+  3. Explore 5 indicators linked to growth slowdowns: GDP growth, manufacturing, agriculture, investment, and FDI.
+  4. Predict next-year GDP growth with **Ridge (StandardScaler)** and **DecisionTree (max_depth=2)** vs an average-growth baseline, using **BFS** over all 31 indicator sets per model.
+  5. Test once on 2019–2025 (including COVID years) and share a live Streamlit dashboard.
 
 ---
 
-## Slide 4: Tools & Architecture
-- **Python & pandas:** Filtering, long-to-wide pivoting, gap auditing, and lagged target creation (`clean_data.py`).
-- **scikit-learn:** `StandardScaler` + `Ridge`, `DecisionTreeRegressor(max_depth=2)`, and Mean Absolute Error (`modeling.py`).
-- **Custom BFS (`collections.deque`):** Level-order traversal of all $2^5 - 1 = 31$ indicator subsets per model.
-- **Plotly:** Interactive line, scatter, and actual-vs-predicted comparison charts (`charts.py`).
-- **Streamlit, GitHub & Streamlit Cloud:** Web dashboard (`app.py`) with country/year filters and public cloud deployment.
+## Slide 3: Dataset
+- **Source:** World Bank World Development Indicators (CC BY 4.0) via Gapminder's GitHub mirror (`data/wdi_raw.csv`, 4,835 raw rows).
+- **Cleaned table (`data/clean.csv`):** 3 countries (Cambodia, Vietnam, Thailand), 1995–2025 (**93 rows**, 0 duplicates).
+- **Scenario variable:** `gni_per_capita_usd` (current US$ — matched to the current-USD `$4,636` threshold).
+- **Model target:** Next year's real GDP growth (`next_gdp_growth_pct`) in the same country.
+- **5 Model features:** `gdp_growth_pct`, `manufacturing_pct_gdp`, `agriculture_pct_gdp`, `investment_pct_gdp`, `fdi_pct_gdp`.
+- **Important rule:** Real GDP growth predictions are **not** put into the income scenario formula (GDP growth is after inflation; GNI income is in current US dollars).
+
+---
+
+## Slide 4: Tools
+- **Python & pandas:** Clean, filter, pivot, and audit gaps (`clean.py`).
+- **Python `math` (`projection.py`):** Exact catch-up formula `years = ln(target/income) / ln((1 + g_inc) / (1 + g_tgt))`, returning `"never catches up"` when `g_inc <= g_tgt`.
+- **scikit-learn (`modeling.py`):** `StandardScaler` + `Ridge`, `DecisionTreeRegressor(max_depth=2)`, and Mean Absolute Error (MAE).
+- **Breadth-First Search (`collections.deque`):** Evaluates all $2^5 - 1 = 31$ indicator sets level by level, once per model.
+- **Plotly, Streamlit & GitHub:** Interactive charts (`charts.py`) and live web dashboard (`app.py`).
 
 ---
 
 ## Slide 5: Cleaning & Analysis
-**Data Cleaning (`clean_data.py`):**
-- Reshaped long format to a full 3 × 31 wide grid (93 rows; 0 duplicates).
-- Found **10 missing values**: Vietnam's `manufacturing_pct_gdp` for **1995–2004**.
-- **Gap rule:** Kept as `NaN` in charts (no backfilling/interpolation across 10 leading years) and used **80 complete-case rows** for modeling so all 31 BFS subsets share the exact same rows.
-
-**Time Splits & BFS Results (`modeling.py`, metric = MAE):**
-- **Splits by target year (zero leakage):** Train `<= 2012` (41 rows), Validation `2013–2018` (18 rows), Test `2019–2025` (21 rows, used once).
-- **Baseline (train mean = 5.83%):** Val MAE = **1.934**
-- **All 5 indicators:** Ridge Val MAE = **1.660** | DecisionTree Val MAE = **2.279**
-- **BFS Best (31 subsets each):**
-  - **Ridge:** `gdp_growth_pct` + `fdi_pct_gdp` -> Val MAE = **0.996**
-  - **DecisionTree:** `agriculture_pct_gdp` + `investment_pct_gdp` -> Val MAE = **1.193**
-
----
-
-## Slide 6: Interactive Dashboard
-**Streamlit App (`app.py`) Features:**
-- **Sidebar Controls:** Multi-country selector (Cambodia, Vietnam, Thailand) and interactive year slider (1995–2025).
-- **Tab 1 — Country Comparison:** KPI cards + 4 Plotly charts (GNI per capita, GDP growth with COVID highlight, manufacturing, agriculture) with one-sentence findings.
-- **Tab 2 — Models & BFS Search:** Validation comparison table + scatter plot of all 31 BFS subsets by visit order and subset size.
-- **Tab 3 — Final Test & COVID Errors:** Faceted Actual vs Predicted chart (2019–2025) and per-year error table.
-- **Tab 4 — Cleaning & Conclusions:** Gap-handling documentation and balanced research takeaways.
+- **Data Cleaning:**
+  - Reshaping to wide format revealed **10 missing values**: Vietnam's `manufacturing_pct_gdp` (1995–2004).
+  - Left as `NaN` in charts (no guessed history); modeling uses **80 complete rows** so all 31 BFS sets share identical rows.
+- **Cambodia's Past Income Growth (Current US$ GNI per person):**
+  - Since **2005** (`$510` -> `$2,750`): **8.79% / year**
+  - Since **2015** (`$1,430` -> `$2,750`): **6.76% / year**
+  - Since **2020** (`$2,050` -> `$2,750`): **6.05% / year**
+- **Time-Split Modeling & BFS (MAE in percentage points, lower is better):**
+  - Splits: Train `<= 2012` (41 rows), Validation `2013–2018` (18 rows), Final Test `2019–2025` (21 rows, used once).
+  - Baseline (`5.83%` train mean): Val MAE **1.93**
+  - All 5 features: Ridge Val MAE **1.66** | Decision Tree Val MAE **2.28**
+  - BFS Best (31 sets each): **Ridge** (`gdp_growth_pct`, `fdi_pct_gdp`) = **1.00** | **Decision Tree** (`agriculture_pct_gdp`, `investment_pct_gdp`) = **1.19**
 
 ---
 
-## Slide 7: Findings (Structural Trends & Final Test)
-**Structural Comparison (1995 vs 2025):**
-- **Income (GNI/cap):** Cambodia `$260 -> $2,750`; Vietnam `$260 -> $4,970`; Thailand `$2,750 -> $7,690`.
-- **Growth (2019–2025 ex-COVID):** Vietnam **7.19%** > Cambodia **5.89%** > Thailand **2.48%**.
-- **Manufacturing (% GDP):** Cambodia rose **9.1% -> 29.0%**, Vietnam **18.8% (2005) -> 24.5%**, Thailand dipped **26.2% -> 23.7%**.
-- **Agriculture (% GDP):** Cambodia fell **47.7% -> 16.1%**, Vietnam **27.2% -> 11.6%**, Thailand stayed near **8.7%**.
-
-**Final Test Results (2019–2025, Used Once — MAE in percentage points):**
-| Model | Overall Test MAE | COVID (2020–2021) | Non-COVID (2019, 2022–2025) |
-|---|---:|---:|---:|
-| Baseline (5.83%) | 3.052 | 5.759 | 1.969 |
-| **Ridge (BFS Best)** | **2.407** | **4.850** | **1.430** |
-| DecisionTree (BFS Best) | 2.831 | 6.227 | 1.472 |
-
-- **COVID error driver:** Largest misses were **2020** (Cambodia actual `-3.56%` vs Ridge `+7.21%`, error `10.76` pp; Thailand `-6.09%` vs `+3.73%`, error `9.82` pp) — lagged macro data cannot predict an external pandemic shock.
+## Slide 6: Dashboard
+**Streamlit App (`app.py`) — 6 Sections in Order:**
+1. **Income today, target & gap:** `$2,750`, `$4,636`, and `$1,886` gap cards.
+2. **Income per person chart:** Cambodia with Vietnam & Thailand comparison lines and `$4,636` labelled **"2025 threshold"**.
+3. **Interactive sliders & scenario chart:** Adjust income growth and target growth to see years (or `"never catches up"`) update live.
+4. **Scenario table:** Fast, Middle, and Slow scenarios side by side.
+5. **What could slow it down:** All 5 charts (GDP growth, manufacturing, agriculture, investment, FDI).
+6. **Model & BFS results:** Baseline/Ridge/Tree errors, 31-set BFS scatter plot, and 2019–2025 test chart.
 
 ---
 
-## Slide 8: Conclusion & Limitations
-**Answer to the Research Question:**
-- On **structural momentum** (rising manufacturing, shrinking agriculture, high investment at 31.5% and FDI at 9.7% of GDP, and 5.89% non-COVID growth), Cambodia currently tracks **closer to Vietnam's catch-up path than Thailand's stagnation**.
-- **Best predictive model:** BFS-selected **Ridge (`gdp_growth_pct`, `fdi_pct_gdp`)** achieved the lowest validation MAE (**0.996**) and test MAE (**2.407** overall; **1.430** outside COVID).
+## Slide 7: Findings
+**Catch-Up Scenarios (Assuming 2.0%/yr Threshold Rise — Scenarios, Not Forecasts):**
+| Scenario | Income Growth | Target Growth | Years | Est. Year |
+|---|---:|---:|---:|---:|
+| Fast (2005–2025 pace) | 8.79%/yr | 2.0%/yr | **8.1 years** | **2033** |
+| Middle (2015–2025 pace) | 6.76%/yr | 2.0%/yr | **11.5 years** | **2036** |
+| Slow (slowdown case) | 4.00%/yr | 2.0%/yr | **26.9 years** | **2052** |
+| Stalled (`g_inc <= g_tgt`) | <= 2.0%/yr | 2.0%/yr | **never catches up** | — |
 
-**Cautions (Do Not Overclaim):**
-- Cambodia's 2025 GNI ($2,750) is still far below Vietnam ($4,970), and its non-COVID growth slowed compared to 2013–2018 (7.97%).
-- Our 5 macro indicators do not capture export sophistication, R&D, or education quality, so high manufacturing share alone does not guarantee avoiding a future middle-income trap.
+**Slowdown Signals & Final Test (2019–2025, Used Once — MAE):**
+- **Growth cooled:** Cambodia's non-COVID GDP growth dropped from **7.97%** (2013–2018) to **5.89%** (2019–2025 ex-COVID), with a **-3.56%** COVID drop in 2020.
+- **High external reliance:** FDI averaged **9.7%** of GDP (2019–2025) and investment **31.5%**.
+- **Final Test MAE:** Baseline **3.05** (normal **1.97**, COVID **5.76**) | **Ridge BFS** **2.41** (normal **1.43**, COVID **4.85**) | **Decision Tree BFS** **2.83** (normal **1.47**, COVID **6.23**).
+- **Biggest test errors:** 2020 COVID shock (Cambodia actual `-3.56%` vs Ridge `+7.21%`, error `10.76` pp; Thailand `-6.09%` vs `+3.73%`, error `9.82` pp).
 
-**AI Citation:** Built with AI assistance (Claude for starter data/script; Antigravity/Gemini for cleaning, modeling/BFS, dashboard, and slide drafting), using computed World Bank WDI outputs only.
+---
+
+## Slide 8: Conclusion
+- **How long could it take?** Under our middle scenario (**6.76%/yr** income growth vs **2.0%/yr** threshold rise), Cambodia reaches upper-middle income in **11.5 years (~2036)** — **8.1 years (~2033)** in the fast scenario, or **26.9 years (~2052)** if growth slows to **4.0%**.
+- **What could slow it down?**
+  1. **Slower growth momentum:** Recent non-COVID GDP growth (**5.89%**) is already below the 2013–2018 pace (**7.97%**).
+  2. **FDI and investment risks:** Both **FDI** (selected by BFS for Ridge) and **investment** (selected by BFS for Decision Tree) are linked to next-year growth — a drop in either would hurt momentum.
+  3. **Sudden external shocks:** As 2020 showed (`-3.56%`), global shocks break past trends and cannot be predicted from lagged macro numbers.
+  4. **Moving target:** If global inflation lifts the threshold faster than Cambodia's income grows, it **never catches up**.
+- **Limitations & Future Work:** These 5 indicators predict growth rather than prove what drives it, and omit education, R&D, and export sophistication. Future work should add skills/innovation indicators once coverage improves.
+- **AI Citation:** Claude (starter download/template) and Antigravity/Gemini (cleaning, projection, modeling/BFS, dashboard, slides); all numbers computed from World Bank WDI data.
