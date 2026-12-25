@@ -1,0 +1,98 @@
+{
+  "split_counts": {
+    "total_clean_rows": 93,
+    "complete_case_rows": 80,
+    "train_rows": 41,
+    "val_rows": 18,
+    "test_rows": 21
+  },
+  "baseline_train_mean": 5.828898921856098,
+  "ridge_best_features": [
+    "gdp_growth_pct",
+    "fdi_pct_gdp"
+  ],
+  "ridge_coefficients": {
+    "gdp_growth_pct": 1.7915539405645444,
+    "fdi_pct_gdp": 0.20536534238160614
+  },
+  "tree_best_features": [
+    "agriculture_pct_gdp",
+    "investment_pct_gdp"
+  ],
+  "by_country_test_mae": {
+    "Cambodia": {
+      "baseline_abs_err": 2.345541168009756,
+      "ridge_abs_err": 2.075730194147056,
+      "tree_abs_err": 3.3350812485238093
+    },
+    "Thailand": {
+      "baseline_abs_err": 4.706352090627526,
+      "ridge_abs_err": 2.854919026936576,
+      "tree_abs_err": 3.1911939031252747
+    },
+    "Vietnam": {
+      "baseline_abs_err": 2.1040635460062718,
+      "ridge_abs_err": 2.2897734130732905,
+      "tree_abs_err": 1.966751585247619
+    }
+  },
+  "descriptive_stats": {
+    "Cambodia": {
+      "gni_1995": 260.0,
+      "gni_2025": 2750.0,
+      "gdp_pc_real_1995": 520.9268831861,
+      "gdp_pc_real_2025": 2273.4016967365,
+      "growth_mean_1995_2012": 8.155248802961111,
+      "growth_mean_2013_2018": 7.9702698842999995,
+      "growth_mean_2019_2025": 4.139062572614286,
+      "growth_mean_2019_2025_ex_covid": 5.8878634201799995,
+      "growth_2020": -3.5557219341,
+      "growth_2021": 3.0898428415,
+      "mfg_first_year": 1995,
+      "mfg_first_val": 9.1455668418,
+      "mfg_2025": 29.0234709957,
+      "agr_1995": 47.724560213,
+      "agr_2025": 16.1106828275,
+      "inv_mean_2019_2025": 31.455871163514285,
+      "fdi_mean_2019_2025": 9.655950100242858
+    },
+    "Thailand": {
+      "gni_1995": 2750.0,
+      "gni_2025": 7690.0,
+      "gdp_pc_real_1995": 3614.9324401673,
+      "gdp_pc_real_2025": 6782.7505882501,
+      "growth_mean_1995_2012": 3.705893062294445,
+      "growth_mean_2013_2018": 3.106953452066667,
+      "growth_mean_2019_2025": 1.1225468312285716,
+      "growth_mean_2019_2025_ex_covid": 2.4784617255,
+      "growth_2020": -6.0930631297,
+      "growth_2021": 1.5585823208,
+      "mfg_first_year": 1995,
+      "mfg_first_val": 26.2081119799,
+      "mfg_2025": 23.7436075361,
+      "agr_1995": 9.0812245976,
+      "agr_2025": 8.7468928716,
+      "inv_mean_2019_2025": 22.897230131414283,
+      "fdi_mean_2019_2025": 1.928784484357143
+    },
+    "Vietnam": {
+      "gni_1995": 260.0,
+      "gni_2025": 4970.0,
+      "gdp_pc_real_1995": 927.6255120058,
+      "gdp_pc_real_2025": 4308.2050751283,
+      "growth_mean_1995_2012": 6.797914620311111,
+      "growth_mean_2013_2018": 6.676352398900001,
+      "growth_mean_2019_2025": 5.9075637721000005,
+      "growth_mean_2019_2025_ex_covid": 7.18676093382,
+      "growth_2020": 2.8654132091,
+      "growth_2021": 2.5537285265,
+      "mfg_first_year": 2005,
+      "mfg_first_val": 18.8232835631,
+      "mfg_2025": 24.5280159649,
+      "agr_1995": 27.182688779,
+      "agr_2025": 11.6440301327,
+      "inv_mean_2019_2025": 30.088404971228574,
+      "fdi_mean_2019_2025": 4.393366642399999
+    }
+  }
+}

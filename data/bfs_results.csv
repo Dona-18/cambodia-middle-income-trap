@@ -1,0 +1,63 @@
+model,bfs_order,subset_size,indicators,train_mae,val_mae
+Ridge (StandardScaler),1,1,gdp_growth_pct,2.2594807113980258,1.195058033709909
+Ridge (StandardScaler),2,1,manufacturing_pct_gdp,2.482397156034213,1.4884393564509633
+Ridge (StandardScaler),3,1,agriculture_pct_gdp,2.4551173959935464,1.6650040780431492
+Ridge (StandardScaler),4,1,investment_pct_gdp,2.6728684797948916,2.470557589132499
+Ridge (StandardScaler),5,1,fdi_pct_gdp,2.5805118294917335,1.6568525143105681
+Ridge (StandardScaler),6,2,"gdp_growth_pct, manufacturing_pct_gdp",2.306174053709068,1.0704816215045214
+Ridge (StandardScaler),7,2,"gdp_growth_pct, agriculture_pct_gdp",2.2996638770719526,1.2649441092875935
+Ridge (StandardScaler),8,2,"gdp_growth_pct, investment_pct_gdp",2.4141837536469373,1.7429450694186248
+Ridge (StandardScaler),9,2,"gdp_growth_pct, fdi_pct_gdp",2.267740416380376,0.9957901341888239
+Ridge (StandardScaler),10,2,"manufacturing_pct_gdp, agriculture_pct_gdp",2.4720195382162045,1.7562615273576294
+Ridge (StandardScaler),11,2,"manufacturing_pct_gdp, investment_pct_gdp",2.5365005198693034,1.987583403731246
+Ridge (StandardScaler),12,2,"manufacturing_pct_gdp, fdi_pct_gdp",2.4498606450828393,1.714187792494268
+Ridge (StandardScaler),13,2,"agriculture_pct_gdp, investment_pct_gdp",2.548177048426568,2.000669778182346
+Ridge (StandardScaler),14,2,"agriculture_pct_gdp, fdi_pct_gdp",2.4693494340105744,1.8634177246786292
+Ridge (StandardScaler),15,2,"investment_pct_gdp, fdi_pct_gdp",2.666367695996575,2.343648911819349
+Ridge (StandardScaler),16,3,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp",2.3076330469961994,1.3716792076393736
+Ridge (StandardScaler),17,3,"gdp_growth_pct, manufacturing_pct_gdp, investment_pct_gdp",2.383837671894275,1.612796647861949
+Ridge (StandardScaler),18,3,"gdp_growth_pct, manufacturing_pct_gdp, fdi_pct_gdp",2.299266229515082,1.1511929885460803
+Ridge (StandardScaler),19,3,"gdp_growth_pct, agriculture_pct_gdp, investment_pct_gdp",2.39831868806953,1.6667017390415273
+Ridge (StandardScaler),20,3,"gdp_growth_pct, agriculture_pct_gdp, fdi_pct_gdp",2.2920804530429444,1.3486042279991552
+Ridge (StandardScaler),21,3,"gdp_growth_pct, investment_pct_gdp, fdi_pct_gdp",2.402254691504001,1.6638797858670884
+Ridge (StandardScaler),22,3,"manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp",2.5378633972218374,1.972669393739108
+Ridge (StandardScaler),23,3,"manufacturing_pct_gdp, agriculture_pct_gdp, fdi_pct_gdp",2.486891254513359,1.8972272512740724
+Ridge (StandardScaler),24,3,"manufacturing_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.54359911116911,2.176697991232299
+Ridge (StandardScaler),25,3,"agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.555222887293794,2.1507518115039894
+Ridge (StandardScaler),26,4,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp",2.3659614573152137,1.610997791834224
+Ridge (StandardScaler),27,4,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, fdi_pct_gdp",2.3095443645274605,1.4160086250523414
+Ridge (StandardScaler),28,4,"gdp_growth_pct, manufacturing_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.387346669556735,1.6607743957409558
+Ridge (StandardScaler),29,4,"gdp_growth_pct, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.3979475887122073,1.6626396589959533
+Ridge (StandardScaler),30,4,"manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.544645142256194,2.1552692936503606
+Ridge (StandardScaler),31,5,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.372986930643542,1.6598567621608045
+DecisionTree (max_depth=2),1,1,gdp_growth_pct,2.0693596096093962,2.0488511816906807
+DecisionTree (max_depth=2),2,1,manufacturing_pct_gdp,1.95518405803465,2.170846577959524
+DecisionTree (max_depth=2),3,1,agriculture_pct_gdp,2.2908092019160327,1.3413707437160132
+DecisionTree (max_depth=2),4,1,investment_pct_gdp,2.2135390780761908,2.566073184251323
+DecisionTree (max_depth=2),5,1,fdi_pct_gdp,2.1623079032123305,2.6661452028067902
+DecisionTree (max_depth=2),6,2,"gdp_growth_pct, manufacturing_pct_gdp",1.95518405803465,2.170846577959524
+DecisionTree (max_depth=2),7,2,"gdp_growth_pct, agriculture_pct_gdp",2.1030774092382556,1.237902076494771
+DecisionTree (max_depth=2),8,2,"gdp_growth_pct, investment_pct_gdp",1.9409658478137284,2.4181668499994444
+DecisionTree (max_depth=2),9,2,"gdp_growth_pct, fdi_pct_gdp",2.0693596096093962,2.0488511816906807
+DecisionTree (max_depth=2),10,2,"manufacturing_pct_gdp, agriculture_pct_gdp",1.9558093115676436,2.4265577696230776
+DecisionTree (max_depth=2),11,2,"manufacturing_pct_gdp, investment_pct_gdp",1.95518405803465,2.170846577959524
+DecisionTree (max_depth=2),12,2,"manufacturing_pct_gdp, fdi_pct_gdp",2.043999420896167,1.8993159879349208
+DecisionTree (max_depth=2),13,2,"agriculture_pct_gdp, investment_pct_gdp",1.9798708979692305,1.1928185549267807
+DecisionTree (max_depth=2),14,2,"agriculture_pct_gdp, fdi_pct_gdp",2.106027386359512,2.582195933690001
+DecisionTree (max_depth=2),15,2,"investment_pct_gdp, fdi_pct_gdp",2.1266281244893133,2.304548683969168
+DecisionTree (max_depth=2),16,3,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp",1.9237882159179396,1.263116537506737
+DecisionTree (max_depth=2),17,3,"gdp_growth_pct, manufacturing_pct_gdp, investment_pct_gdp",1.95518405803465,2.170846577959524
+DecisionTree (max_depth=2),18,3,"gdp_growth_pct, manufacturing_pct_gdp, fdi_pct_gdp",2.043999420896167,1.8993159879349208
+DecisionTree (max_depth=2),19,3,"gdp_growth_pct, agriculture_pct_gdp, investment_pct_gdp",1.9237882159179396,1.2631165375067368
+DecisionTree (max_depth=2),20,3,"gdp_growth_pct, agriculture_pct_gdp, fdi_pct_gdp",2.203532044119791,2.2535703121344444
+DecisionTree (max_depth=2),21,3,"gdp_growth_pct, investment_pct_gdp, fdi_pct_gdp",1.9409658478137284,2.4181668499994444
+DecisionTree (max_depth=2),22,3,"manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp",1.9558093115676436,2.4265577696230776
+DecisionTree (max_depth=2),23,3,"manufacturing_pct_gdp, agriculture_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464104
+DecisionTree (max_depth=2),24,3,"manufacturing_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.043999420896167,1.8993159879349208
+DecisionTree (max_depth=2),25,3,"agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464113
+DecisionTree (max_depth=2),26,4,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp",1.9237882159179396,1.263116537506737
+DecisionTree (max_depth=2),27,4,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464113
+DecisionTree (max_depth=2),28,4,"gdp_growth_pct, manufacturing_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.043999420896167,1.8993159879349202
+DecisionTree (max_depth=2),29,4,"gdp_growth_pct, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464104
+DecisionTree (max_depth=2),30,4,"manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464104
+DecisionTree (max_depth=2),31,5,"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464104

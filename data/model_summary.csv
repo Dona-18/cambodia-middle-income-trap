@@ -1,0 +1,6 @@
+model,features,train_mae,val_mae,test_mae_all,test_mae_covid_2020_2021,test_mae_non_covid
+Baseline (Train Mean),constant (5.83%),2.5435592389934563,1.934188648820867,3.0519856015478513,5.759101949506097,1.9691390623645526
+Ridge (All 5),"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.372986930643542,1.6598567621608045,,,
+DecisionTree (All 5),"gdp_growth_pct, manufacturing_pct_gdp, agriculture_pct_gdp, investment_pct_gdp, fdi_pct_gdp",2.0242428507994745,2.2787847731464104,,,
+Ridge (BFS Best),"gdp_growth_pct, fdi_pct_gdp",2.267740416380376,0.9957901341888239,2.406807544718974,4.849810238223277,1.4296064673172528
+DecisionTree (BFS Best),"agriculture_pct_gdp, investment_pct_gdp",1.9798708979692305,1.1928185549267807,2.8310089122989006,6.227464135923504,1.4724268228490598
